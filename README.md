@@ -21,6 +21,16 @@ Completa la coreografía sin quedarte sin energía. Pulsa cada flecha cuando alc
 - **9 bailes:** a Salsa, Running Man y Hip Hop A/B se suman Shuffling, Moonwalk, Hip Hop Dancing, Breakdance 1990 y Northern Soul Floor Combo. Las 5 animaciones FBX de Mixamo se pasaron a cada personaje con retargeting por dirección de hueso, que corrige la diferencia entre la pose T y la pose A y escala la cadera según el largo de pierna. También se neutraliza el desplazamiento horizontal, para que el Moonwalk no saque al personaje del escenario. Los archivos resultantes son `public/assets/nova-dances.glb` y `chico-dances.glb`.
 - **Brazos sin cruzar:** cada mano se queda en su lado del cuerpo, con más separación a la altura de la cadera. La portada usa el Shuffle, que mira siempre de frente. En el breakdance y el trabajo de suelo, el corrector y los gestos se apagan solos.
 
+### Reparación del Chico de las conchas
+
+El modelo original traía el esqueleto de NOVA agrandado un 10 %, pero el Chico tiene los brazos unos 8 cm más largos. La mano quedaba pegada a la punta de los dedos del esqueleto, y las costuras tenían pesos distintos a cada lado, lo que abría grietas negras al bailar. `tools/refit.py` hace lo siguiente:
+
+- reajusta hombro, codo, muñeca y mano al eje real del brazo de la malla, y escala los dedos;
+- recalcula los pesos de piel de los brazos según la distancia a cada hueso, y los suaviza;
+- une los pesos en todas las costuras.
+
+Uso: `python3 tools/refit.py original.glb reparado.glb`. Después de reparar hay que volver a generar los bailes para ese esqueleto. Además, el corrector de brazos ahora impide que codos, manos y puños crucen la línea media, para que los antebrazos no se atraviesen.
+
 ## Novedades v2
 
 - **Baile reactivo:** cada flecha es un paso de NOVA. ← y → apuntan hacia ese lado de la pantalla (con el brazo que esté de ese lado, aunque el clip la gire), ↑ lanza los brazos arriba con un salto y ↓ empuja hacia abajo con el torso. Las notas largas mantienen el gesto. Un fallo la hace tropezar y los combos 25/50/100/150… disparan un giro completo con brazos arriba, partículas y barrido de cámara.

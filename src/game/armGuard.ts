@@ -299,6 +299,12 @@ export class ArmGuard {
       const ez = er.dot(this.fwd);
       const ezT = this.softMin(ez, l1 * 0.12);
       const elbow = a.clone().add(er.addScaledVector(this.fwd, ezT - ez).setLength(l1));
+      // elbows never cross the midline either (crossed forearms intersect each other)
+      {
+        const ex = elbow.clone().sub(this.center).dot(this.side) * sign;
+        const exT = this.softMin(ex, W * 0.42, 0.08);
+        if (exT !== ex) elbow.copy(a.clone().add(elbow.clone().sub(a).addScaledVector(this.side, (exT - ex) * sign).setLength(l1)));
+      }
 
       // 3) wrist in front of the chest plane (soft); more when the hand is near the body midline
       const hr = h.clone().sub(this.center);
@@ -349,11 +355,16 @@ export class ArmGuard {
         this.aim(chain.fore, chain.hand, wrist, strength);
       }
 
-      // 5) final pass on the hand tip (fingers) — rotate the wrist away if the tip went inside
+      // 5) final pass on the hand tip (fingers): out of the body, and never folded
+      // across the midline (fists / fingers of both hands must not overlap)
       if (chain.tip) {
         const tip = this.pos(chain.tip);
         const t2 = tip.clone();
-        if (this.pushOut(t2, r * 0.8)) this.aim(chain.hand, chain.tip, t2, strength);
+        let move = this.pushOut(t2, r * 0.8);
+        const tx = t2.clone().sub(this.center).dot(this.side) * sign;
+        const minTip = W * 0.3;
+        if (tx < minTip) { t2.addScaledVector(this.side, (minTip - tx) * sign); move = true; }
+        if (move) this.aim(chain.hand, chain.tip, t2, strength);
       }
     }
   }
