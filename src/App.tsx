@@ -6,7 +6,8 @@ export default function App() {
   if (new URLSearchParams(window.location.search).has("lab")) return <MotionLab />
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      {/* any path: the game also runs under a sub-folder (GitHub Pages /beatdance/) */}
+      <Route path="*" element={<Home />} />
     </Routes>
   )
 }
