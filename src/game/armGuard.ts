@@ -268,8 +268,16 @@ export class ArmGuard {
     this.solve(chain, wrist, pole, 1);
   }
 
+  /** 1 when standing, 0 when upside-down / on the floor (break moves keep their own arms). */
+  uprightness() {
+    if (!this.frame()) return 0;
+    return THREE.MathUtils.smoothstep(this.up.y, 0.55, 0.8);
+  }
+
   apply(strength = 1) {
     if (strength <= 0 || !this.frame()) return;
+    strength *= THREE.MathUtils.smoothstep(this.up.y, 0.55, 0.8);
+    if (strength <= 0.001) return;
     this.debug.pushes = 0;
     const W = this.width;
     for (const chain of this.arms) {
@@ -299,6 +307,15 @@ export class ArmGuard {
       const nearMid = 1 - THREE.MathUtils.smoothstep(hx, W * 0.55, W * 1.05);
       const hzT = this.softMin(hz, W * (0.22 + 0.25 * nearMid));
       const wrist = h.clone().addScaledVector(this.fwd, hzT - hz);
+
+      // 3b) each hand stays on its own side of the body: never crossed past the
+      // midline, and well apart when low (no hands clasped in front of the pelvis)
+      const hy = wrist.clone().sub(this.center).dot(this.up) / W;
+      const low = 1 - THREE.MathUtils.smoothstep(hy, -0.85, -0.2);
+      const minSide = W * (0.4 + 0.42 * low);
+      const sx = wrist.clone().sub(this.center).dot(this.side) * sign;
+      const sxT = this.softMin(sx, minSide, 0.08);
+      wrist.addScaledVector(this.side, (sxT - sx) * sign);
 
       // 4) keep everything out of the torso / pelvis volumes
       const r = this.limbRadius;

@@ -261,3 +261,6 @@ kbd { display: grid; place-items: center; width: 30px; height: 30px; border: 1px
   .calib-hint { min-height: 0; margin-bottom: 10px; font-size: 11px; }
   .modal-card .calib-pad { width: 96px; height: 96px; margin-bottom: 10px; }
 }
+.char-seg { grid-template-columns: 1fr 1.9fr; }
+.seg button.loading { animation: charLoading .8s ease-in-out infinite alternate; }
+@keyframes charLoading { from { opacity: .45; } to { opacity: 1; } }

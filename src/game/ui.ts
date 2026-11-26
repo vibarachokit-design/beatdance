@@ -24,6 +24,7 @@ export interface UiActions {
   calibrateTap: (timeStamp: number) => void;
   calibrateClose: () => void;
   latency: (ms: number, relative: boolean) => void;
+  character: (key: string) => void;
 }
 
 export class GameUI {
@@ -74,6 +75,7 @@ export class GameUI {
     this.on(document.getElementById("calib-range")!, "input", (e) => actions.latency(Number((e.target as HTMLInputElement).value), false));
     document.querySelectorAll<HTMLButtonElement>("[data-lat]").forEach((b) => this.on(b, "click", () => actions.latency(Number(b.dataset.lat), true)));
     document.querySelectorAll<HTMLButtonElement>("[data-diff]").forEach((b) => this.on(b, "click", () => actions.difficulty(b.dataset.diff as Difficulty)));
+    document.querySelectorAll<HTMLButtonElement>("[data-char]").forEach((b) => this.on(b, "click", () => { actions.character(b.dataset.char!); b.blur(); }));
     document.querySelectorAll<HTMLButtonElement>("[data-song]").forEach((b) => this.on(b, "click", () => actions.selectSong(b.dataset.song!)));
     document.querySelectorAll<HTMLButtonElement>("[data-bpm]").forEach((b) => this.on(b, "click", () => actions.bpm(b.dataset.bpm!)));
     const bpmInput = document.getElementById("bpm-input") as HTMLInputElement;
@@ -146,6 +148,14 @@ export class GameUI {
   setDifficulty(d: Difficulty) {
     document.querySelectorAll<HTMLButtonElement>("[data-diff]").forEach((b) => b.classList.toggle("active", b.dataset.diff === d));
     this.text("best-label", `RÉCORD · ${DIFFICULTIES[d].label}`);
+  }
+
+  setCharacter(key: string, loading: boolean) {
+    document.querySelectorAll<HTMLButtonElement>("[data-char]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.char === key);
+      b.classList.toggle("loading", loading && b.dataset.char === key);
+    });
+    (document.getElementById("start-button") as HTMLButtonElement).disabled = loading;
   }
 
   setSongs(selected: string, custom: { title: string; meta: string } | null) {

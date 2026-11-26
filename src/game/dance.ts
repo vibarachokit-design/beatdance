@@ -73,14 +73,24 @@ const MOVES: Pose[][] = [
   [JUMP_A, JUMP_B, JUMP_A, JUMP_B],
 ];
 
-const CLIP_BEATS: Record<string, number> = {
-  Salsa: 22,
-  RunningMan: 20,
-  HipHopA: 12,
-  HipHopB: 8,
+/**
+ * Dance sequence. `loop` = beats one pass of the clip lasts (sets its speed from the
+ * song tempo), `segment` = beats it stays on stage before the next dance.
+ */
+const CLIPS: Record<string, { loop: number; segment: number }> = {
+  Salsa: { loop: 22, segment: 22 },
+  Shuffling: { loop: 16, segment: 16 },
+  RunningMan: { loop: 20, segment: 20 },
+  Moonwalk: { loop: 2, segment: 8 },
+  HipHopA: { loop: 12, segment: 12 },
+  HipHopDancing: { loop: 8, segment: 16 },
+  HipHopB: { loop: 8, segment: 8 },
+  Breakdance1990: { loop: 8, segment: 8 },
+  NorthernSoulFloorCombo: { loop: 20, segment: 20 },
 };
-const CLIP_ORDER = ["Salsa", "RunningMan", "HipHopA", "HipHopB"] as const;
-const SEQUENCE_BEATS = CLIP_ORDER.reduce((sum, name) => sum + CLIP_BEATS[name], 0);
+const SEQUENCE = Object.keys(CLIPS);
+const TITLE_CLIP = "Shuffling";
+const WIN_CLIP = "HipHopDancing";
 
 const ZERO: Offset = [0, 0, 0];
 const ANIMATED_BONES = Array.from(new Set([
@@ -123,6 +133,8 @@ export class DanceAvatar {
   private clipDurations = new Map<string, number>();
   private currentClip = "";
   private currentClipIndex = -1;
+  private order: string[] = [];
+  private sequenceBeats = 1;
   boneCount = 0;
   triangles = 0;
   private beatSeconds = 60 / 112;
@@ -134,11 +146,16 @@ export class DanceAvatar {
   private body = { lean: 0, leanT0: -9, leanHold: false, hopT0: -9, hopPower: 0, dipT0: -9, dipHold: false, stumbleT0: -9, specialT0: -9 };
   private model!: THREE.Group;
 
-  static async load(url: string, fallbackUrl?: string): Promise<DanceAvatar> {
+  static async load(url: string, dancesUrl?: string, fallbackUrl?: string): Promise<DanceAvatar> {
     const loader = new GLTFLoader();
     try {
-      const gltf = await loader.loadAsync(url);
-      return new DanceAvatar(gltf.scene, gltf.animations);
+      const [gltf, dances] = await Promise.all([
+        loader.loadAsync(url),
+        dancesUrl ? loader.loadAsync(dancesUrl).catch((error) => { console.warn("Bailes extra no disponibles", error); return null; }) : Promise.resolve(null),
+      ]);
+      const own = new Set(gltf.animations.map((clip) => clip.name));
+      const extra = dances ? dances.animations.filter((clip) => !own.has(clip.name)) : [];
+      return new DanceAvatar(gltf.scene, [...gltf.animations, ...extra]);
     } catch (error) {
       if (!fallbackUrl) throw error;
       console.warn("No se pudieron cargar los clips Mixamo; se usará la coreografía procedural.", error);
@@ -175,10 +192,10 @@ export class DanceAvatar {
       }
     });
     this.boneCount = this.bones.size;
-    const validClips = animations.filter((clip) => CLIP_ORDER.includes(clip.name as typeof CLIP_ORDER[number]));
+    const validClips = animations.filter((clip) => clip.name in CLIPS);
     if (validClips.length) {
       this.mixer = new THREE.AnimationMixer(model);
-      for (const name of CLIP_ORDER) {
+      for (const name of SEQUENCE) {
         const clip = validClips.find((item) => item.name === name);
         if (!clip) continue;
         const action = this.mixer.clipAction(clip);
@@ -191,7 +208,9 @@ export class DanceAvatar {
         this.actionStarts.set(name, 0);
         this.actionWeights.set(name, 0);
         this.clipDurations.set(name, clip.duration);
+        this.order.push(name);
       }
+      this.sequenceBeats = this.order.reduce((sum, name) => sum + CLIPS[name].segment, 0) || 1;
     }
   }
 
@@ -240,24 +259,23 @@ export class DanceAvatar {
   }
 
   private updateMixamo(dt: number, safeBeat: number) {
-    if (!this.mixer || this.actions.size !== CLIP_ORDER.length) return;
+    if (!this.mixer || !this.order.length) return;
+    const pick = (name: string) => Math.max(0, this.order.indexOf(name));
     let index = 0;
     let localBeat = 0;
     if (this.mood === "win") {
-      index = 3;
+      index = pick(WIN_CLIP);
     } else if (this.mood === "play") {
-      let cursor = ((safeBeat % SEQUENCE_BEATS) + SEQUENCE_BEATS) % SEQUENCE_BEATS;
-      for (let i = 0; i < CLIP_ORDER.length; i++) {
-        const duration = CLIP_BEATS[CLIP_ORDER[i]];
-        if (cursor < duration) {
-          index = i;
-          localBeat = cursor;
-          break;
-        }
-        cursor -= duration;
+      let cursor = ((safeBeat % this.sequenceBeats) + this.sequenceBeats) % this.sequenceBeats;
+      for (let i = 0; i < this.order.length; i++) {
+        const length = CLIPS[this.order[i]].segment;
+        if (cursor < length) { index = i; localBeat = cursor; break; }
+        cursor -= length;
       }
+    } else {
+      index = pick(TITLE_CLIP);
     }
-    const name = CLIP_ORDER[index];
+    const name = this.order[index];
     if (index !== this.currentClipIndex) {
       this.currentClipIndex = index;
       this.currentClip = name;
@@ -266,8 +284,8 @@ export class DanceAvatar {
 
     const blend = 1 - Math.exp(-dt * 6.5);
     const moodRate = this.mood === "lose" ? 0.35 : 1;
-    for (let i = 0; i < CLIP_ORDER.length; i++) {
-      const clipName = CLIP_ORDER[i];
+    for (let i = 0; i < this.order.length; i++) {
+      const clipName = this.order[i];
       const action = this.actions.get(clipName)!;
       const active = i === index;
       const previousWeight = this.actionWeights.get(clipName) ?? 0;
@@ -277,7 +295,7 @@ export class DanceAvatar {
       if (weight > 0.0001 || active) {
         const start = this.actionStarts.get(clipName) ?? 0;
         const duration = this.clipDurations.get(clipName)!;
-        const rate = duration / (CLIP_BEATS[clipName] * this.beatSeconds) * moodRate;
+        const rate = duration / (CLIPS[clipName].loop * this.beatSeconds) * moodRate;
         const elapsed = Math.max(0, safeBeat - start) * this.beatSeconds * rate;
         action.time = elapsed % duration;
       }
@@ -362,6 +380,9 @@ export class DanceAvatar {
   private applyGestures() {
     const t = this.clock;
     this.root.updateMatrixWorld(true);
+    // floor / upside-down moves keep their own arms
+    const upright = this.armGuard.uprightness();
+    if (upright <= 0.01) return;
     let torso = this.armGuard.torso();
     // spine: twist toward the lean side, bend forward on dips, shake on stumbles
     const leanEnv = envelope(t - this.body.leanT0, this.body.leanHold);
@@ -397,7 +418,7 @@ export class DanceAvatar {
         wrist.addScaledVector(side, sign * 1.25 * W).addScaledVector(up, -1.05 * W).addScaledVector(fwd, 1.0 * W);
         pole.addScaledVector(side, sign * 1.7 * W).addScaledVector(up, -0.3 * W).addScaledVector(fwd, -0.1 * W);
       }
-      this.armGuard.reach(sideName, { wrist, pole, weight: env * Math.min(1, g.strength) });
+      this.armGuard.reach(sideName, { wrist, pole, weight: env * Math.min(1, g.strength) * upright });
     }
   }
 
@@ -406,7 +427,7 @@ export class DanceAvatar {
     const t = this.clock;
     this.accent = Math.max(0, this.accent - dt * 3.8);
     const safeBeat = Math.max(0, beat);
-    const usingMixamo = this.mixer !== null && this.actions.size === CLIP_ORDER.length;
+    const usingMixamo = this.mixer !== null && this.order.length > 0;
 
     // ── root motion (beat groove + reactive layer) — set first so IK sees the final pose
     const side = Math.sin(safeBeat * Math.PI * 0.5);

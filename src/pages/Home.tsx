@@ -26,9 +26,16 @@ export default function Home() {
           <div className="brand-line"><span>BEAT DANCE STUDIO</span><b>01</b></div>
           <p className="eyebrow">NOVA PRESENTA</p>
           <h1>BEAT<br /><em>DANCE</em></h1>
-          <p className="title-copy">Cada flecha es un paso de NOVA. Encadena combos, sostén las notas largas y no dejes caer tu energía.</p>
+          <p className="title-copy">Cada flecha es un paso de tu bailarín. Encadena combos, sostén las notas largas y no dejes caer tu energía.</p>
 
           <div className="setup">
+            <div className="setup-row">
+              <span className="setup-label">PERSONAJE</span>
+              <div className="seg char-seg" role="group" aria-label="Personaje">
+                <button data-char="nova">NOVA</button>
+                <button data-char="chico">CHICO DE LAS CONCHAS</button>
+              </div>
+            </div>
             <div className="setup-row">
               <span className="setup-label">DIFICULTAD</span>
               <div className="seg" role="group" aria-label="Dificultad">
@@ -71,7 +78,7 @@ export default function Home() {
           </div>
           <div className="best-line"><span id="best-label">RÉCORD</span><strong id="best-score">000 000</strong></div>
         </div>
-        <div className="title-footer"><span>4 BAILES MIXAMO</span><span>BAILE REACTIVO</span><span>TU PROPIA MÚSICA</span></div>
+        <div className="title-footer"><span>9 BAILES · 2 PERSONAJES</span><span>BAILE REACTIVO</span><span>TU PROPIA MÚSICA</span></div>
       </section>
 
       <section id="calib-screen" className="screen modal-screen hidden">

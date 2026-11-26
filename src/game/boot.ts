@@ -30,6 +30,8 @@ interface DebugApi {
   getChart: () => Array<{ time: number; lane: number; duration: number; chord: boolean }>;
   loadSongFromUrl: (url: string, name?: string) => Promise<Record<string, number | string>>;
   gesture: (lane: number, holding?: boolean) => void;
+  setCharacter: (key: string) => Promise<boolean>;
+  getCharacter: () => string;
   special: () => void;
   stumble: () => void;
   /** test-only: deterministic clock + bot. miss: skip every Nth note; drop: release every Nth hold early */
@@ -44,6 +46,12 @@ declare global {
     __gameDebug?: DebugApi;
   }
 }
+
+const CHARACTERS = {
+  nova: { label: "NOVA", model: "./assets/guerrera-mixamo.glb", dances: "./assets/nova-dances.glb", fallback: "./assets/guerrera-rig.glb" },
+  chico: { label: "CHICO DE LAS CONCHAS", model: "./assets/chico-conchas.glb", dances: "./assets/chico-dances.glb", fallback: undefined },
+} as const;
+type CharacterKey = keyof typeof CHARACTERS;
 
 const CALIB_PERIOD = 0.5;   // 120 BPM metronome
 const CALIB_CLICKS = 24;
@@ -456,6 +464,7 @@ export function startGame(canvas: HTMLCanvasElement): void {
     audio.ui();
   };
 
+  let selectCharacter: (key: CharacterKey) => void = () => {};
   const ui = new GameUI({
     start: startRun,
     pause: pauseRun,
@@ -486,6 +495,7 @@ export function startGame(canvas: HTMLCanvasElement): void {
     calibrateTap: (ts) => calibTap(ts),
     calibrateClose: calibClose,
     latency: (ms, relative) => setLatency(relative ? latencyMs + ms : ms),
+    character: (key) => selectCharacter(key === "chico" ? "chico" : "nova"),
   });
   ui.setMuted(audio.muted);
   ui.setDifficulty(difficulty);
@@ -543,6 +553,8 @@ export function startGame(canvas: HTMLCanvasElement): void {
       return { bpm: song.bpm, offset: song.offset, detected: customSong?.analysis?.detectedBpm ?? 0, duration: song.duration, notes: chart.length };
     },
     gesture: (lane, holding = false) => avatar?.gesture(lane, 1, holding),
+    setCharacter: (key) => loadCharacter(key === "chico" ? "chico" : "nova"),
+    getCharacter: () => character,
     special: () => avatar?.special(),
     stumble: () => avatar?.stumble(),
     autoplay: (opts) => {
@@ -684,11 +696,43 @@ export function startGame(canvas: HTMLCanvasElement): void {
   });
   loop.start();
 
-  DanceAvatar.load("./assets/guerrera-mixamo.glb", "./assets/guerrera-rig.glb").then((loaded) => {
-    if (disposed) { loaded.dispose(); return; }
-    avatar = loaded;
-    avatar.setTempo(song.bpm);
-    stage.avatarRoot.add(avatar.root);
+  const savedChar = storage.get<unknown>("neonBeat.character", "nova");
+  let character: CharacterKey = savedChar === "chico" ? "chico" : "nova";
+  let avatarLoad = 0;
+  const loadCharacter = (key: CharacterKey) => {
+    const ticket = ++avatarLoad;
+    const def = CHARACTERS[key];
+    ui.setCharacter(key, true);
+    return DanceAvatar.load(def.model, def.dances, def.fallback).then((loaded) => {
+      if (disposed || ticket !== avatarLoad) { loaded.dispose(); return false; }
+      if (avatar) { stage.avatarRoot.remove(avatar.root); avatar.dispose(); }
+      avatar = loaded;
+      avatar.setTempo(song.bpm);
+      avatar.setMood(state.state === "title" ? "title" : "play");
+      stage.avatarRoot.add(avatar.root);
+      character = key;
+      storage.set("neonBeat.character", key);
+      ui.setCharacter(key, false);
+      return true;
+    });
+  };
+  selectCharacter = (key: CharacterKey) => {
+    if (key === character && avatar) return;
+    if (state.state !== "title") return;
+    audio.ui();
+    loadCharacter(key).catch((error) => {
+      console.error("No se pudo cargar el personaje", error);
+      ui.setCharacter(character, false);
+      ui.setSongStatus("No se pudo cargar ese personaje. Revisa tu conexión e inténtalo otra vez.");
+    });
+  };
+
+  loadCharacter(character).catch((error) => {
+    // a missing second character must never block the game: fall back to NOVA
+    if (character !== "nova") { console.warn("Personaje no disponible, se usará NOVA", error); return loadCharacter("nova"); }
+    throw error;
+  }).then(() => {
+    if (disposed) return;
     ui.showTitle(best);
     readyToSignal = true;
     const params = new URLSearchParams(window.location.search);

@@ -15,6 +15,12 @@ Completa la coreografía sin quedarte sin energía. Pulsa cada flecha cuando alc
 - **Esc:** pausar o continuar. **M:** sonido. **R:** repetir desde resultados.
 - En pantallas táctiles se muestran cuatro botones de dirección (también sirven para mantener).
 
+## Novedades v3
+
+- **Dos personajes:** NOVA y el **Chico de las conchas**, que se eligen en la portada. El personaje se carga al elegirlo y la elección queda guardada.
+- **9 bailes:** a Salsa, Running Man y Hip Hop A/B se suman Shuffling, Moonwalk, Hip Hop Dancing, Breakdance 1990 y Northern Soul Floor Combo. Las 5 animaciones FBX de Mixamo se pasaron a cada personaje con retargeting por dirección de hueso, que corrige la diferencia entre la pose T y la pose A y escala la cadera según el largo de pierna. También se neutraliza el desplazamiento horizontal, para que el Moonwalk no saque al personaje del escenario. Los archivos resultantes son `public/assets/nova-dances.glb` y `chico-dances.glb`.
+- **Brazos sin cruzar:** cada mano se queda en su lado del cuerpo, con más separación a la altura de la cadera. La portada usa el Shuffle, que mira siempre de frente. En el breakdance y el trabajo de suelo, el corrector y los gestos se apagan solos.
+
 ## Novedades v2
 
 - **Baile reactivo:** cada flecha es un paso de NOVA. ← y → apuntan hacia ese lado de la pantalla (con el brazo que esté de ese lado, aunque el clip la gire), ↑ lanza los brazos arriba con un salto y ↓ empuja hacia abajo con el torso. Las notas largas mantienen el gesto. Un fallo la hace tropezar y los combos 25/50/100/150… disparan un giro completo con brazos arriba, partículas y barrido de cámara.
