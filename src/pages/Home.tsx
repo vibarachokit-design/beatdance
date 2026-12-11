@@ -77,6 +77,14 @@ export default function Home() {
             <p>Flechas o WASD · mantén pulsadas las notas largas · <strong>Espacio</strong> activa Neon Rush</p>
           </div>
           <div className="best-line"><span id="best-label">RÉCORD</span><strong id="best-score">000 000</strong></div>
+          <div className="vb-credit">
+            <img src="./vb-badge.webp" alt="Logo Estudio Creativo Vibarachokit" width="40" height="40" />
+            <span>Creado por <b>Vibarachokit (Ibar Araya)</b>Estudio Creativo Vibarachokit
+              <a className="vb-wa" href="https://wa.me/56995436140" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp a Vibarachokit">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.6-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z" /></svg>+56 9 9543 6140
+              </a>
+            </span>
+          </div>
         </div>
         <div className="title-footer"><span>9 BAILES · 2 PERSONAJES</span><span>BAILE REACTIVO</span><span>TU PROPIA MÚSICA</span></div>
       </section>
